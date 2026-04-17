@@ -107,3 +107,4 @@ Sprint_7/
    ```bash
    allure open allure-report
    ```
+
