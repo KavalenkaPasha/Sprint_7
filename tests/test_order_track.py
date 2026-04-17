@@ -1,0 +1,70 @@
+"""
+Тесты на получение заказа по его номеру — GET /api/v1/orders/track.
+Дополнительное задание.
+"""
+
+import allure
+import requests
+
+from urls import TRACK_ORDER_URL
+
+
+@allure.epic("Яндекс.Самокат API")
+@allure.feature("Получение заказа по номеру")
+class TestOrderTrack:
+
+    @allure.story("Позитивный сценарий: получение заказа по track")
+    @allure.severity(allure.severity_level.CRITICAL)
+    @allure.title("Успешный запрос возвращает объект с заказом")
+    @allure.description("GET /orders/track?t={track} с валидным track возвращает 200 и объект заказа.")
+    def test_get_order_by_track_success(self, create_order_and_return_track):
+        with allure.step("Получить track из фикстуры"):
+            track = create_order_and_return_track
+            allure.attach(str(track), name="track")
+
+        with allure.step(f"Отправить GET /api/v1/orders/track?t={{track}}"):
+            response = requests.get(TRACK_ORDER_URL, params={"t": track})
+            allure.attach(str(response.status_code), name="status_code")
+            allure.attach(response.text, name="response_body")
+
+        with allure.step("Проверить, что код ответа = 200"):
+            assert response.status_code == 200, f"Ожидался код 200, получен {response.status_code}"
+
+        with allure.step("Проверить, что тело ответа содержит ключ 'order'"):
+            body = response.json()
+            assert "order" in body, 'Ответ не содержит ключ "order"'
+
+        with allure.step("Проверить, что track в ответе совпадает с запрошенным"):
+            assert body["order"]["track"] == track, "Track в ответе не совпадает с запрошенным"
+
+    @allure.story("Негативный сценарий: запрос без track")
+    @allure.severity(allure.severity_level.NORMAL)
+    @allure.title("Запрос без номера заказа возвращает ошибку")
+    @allure.description("GET /orders/track без параметра t возвращает 400.")
+    def test_get_order_by_track_without_number(self):
+        with allure.step("Отправить GET /api/v1/orders/track без параметра t"):
+            response = requests.get(TRACK_ORDER_URL)
+            allure.attach(str(response.status_code), name="status_code")
+            allure.attach(response.text, name="response_body")
+
+        with allure.step("Проверить, что код ответа = 400"):
+            assert response.status_code == 400, f"Ожидался код 400, получен {response.status_code}"
+
+        with allure.step("Проверить сообщение об ошибке"):
+            assert response.json()["message"] == "Недостаточно данных для поиска"
+
+    @allure.story("Негативный сценарий: несуществующий track")
+    @allure.severity(allure.severity_level.NORMAL)
+    @allure.title("Запрос с несуществующим номером заказа возвращает ошибку")
+    @allure.description("GET /orders/track?t=999999999 возвращает 404.")
+    def test_get_order_by_track_not_found(self):
+        with allure.step("Отправить GET /api/v1/orders/track?t=999999999"):
+            response = requests.get(TRACK_ORDER_URL, params={"t": 999999999})
+            allure.attach(str(response.status_code), name="status_code")
+            allure.attach(response.text, name="response_body")
+
+        with allure.step("Проверить, что код ответа = 404"):
+            assert response.status_code == 404, f"Ожидался код 404, получен {response.status_code}"
+
+        with allure.step("Проверить сообщение об ошибке"):
+            assert response.json()["message"] == "Заказ не найден"
