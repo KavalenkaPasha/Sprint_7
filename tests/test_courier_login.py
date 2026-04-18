@@ -8,6 +8,10 @@ import pytest
 
 from urls import LOGIN_COURIER_URL
 from helpers import generate_random_string
+from data.messages import (
+    COURIER_ACCOUNT_NOT_FOUND,
+    COURIER_NOT_ENOUGH_DATA_LOGIN,
+)
 
 
 @allure.epic("Яндекс.Самокат API")
@@ -65,7 +69,7 @@ class TestCourierLogin:
             ), f"Ожидался код 404, получен {response.status_code}"
 
         with allure.step("Проверить сообщение об ошибке"):
-            assert response.json().get("message") == "Учетная запись не найдена"
+            assert response.json().get("message") == COURIER_ACCOUNT_NOT_FOUND
 
     @allure.story("Негативный сценарий: неверный логин")
     @allure.severity(allure.severity_level.CRITICAL)
@@ -88,7 +92,7 @@ class TestCourierLogin:
             ), f"Ожидался код 404, получен {response.status_code}"
 
         with allure.step("Проверить сообщение об ошибке"):
-            assert response.json().get("message") == "Учетная запись не найдена"
+            assert response.json().get("message") == COURIER_ACCOUNT_NOT_FOUND
 
     @allure.story("Негативный сценарий: отсутствует обязательное поле")
     @allure.severity(allure.severity_level.NORMAL)
@@ -110,7 +114,7 @@ class TestCourierLogin:
             ), f"Ожидался код 400, получен {response.status_code}"
 
         with allure.step("Проверить сообщение об ошибке"):
-            assert response.json()["message"] == "Недостаточно данных для входа"
+            assert response.json()["message"] == COURIER_NOT_ENOUGH_DATA_LOGIN
 
     @allure.story("Негативный сценарий: отсутствует обязательное поле (известный баг API)")
     @allure.severity(allure.severity_level.MINOR)
@@ -137,7 +141,7 @@ class TestCourierLogin:
             assert response.status_code == 400
 
         with allure.step("Проверить сообщение об ошибке"):
-            assert response.json()["message"] == "Недостаточно данных для входа"
+            assert response.json()["message"] == COURIER_NOT_ENOUGH_DATA_LOGIN
 
     @allure.story("Негативный сценарий: несуществующий пользователь")
     @allure.severity(allure.severity_level.NORMAL)
@@ -162,4 +166,4 @@ class TestCourierLogin:
             ), f"Ожидался код 404, получен {response.status_code}"
 
         with allure.step("Проверить сообщение об ошибке"):
-            assert response.json().get("message") == "Учетная запись не найдена"
+            assert response.json().get("message") == COURIER_ACCOUNT_NOT_FOUND

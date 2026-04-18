@@ -7,7 +7,11 @@ import requests
 import pytest
 
 from urls import CREATE_COURIER_URL
-from helpers import generate_random_string, login_courier, delete_courier
+from helpers import generate_random_string
+from data.messages import (
+    COURIER_LOGIN_ALREADY_USED,
+    COURIER_NOT_ENOUGH_DATA_CREATE,
+)
 
 
 @allure.epic("Яндекс.Самокат API")
@@ -20,34 +24,23 @@ class TestCourierCreate:
     @allure.description(
         "Проверяем, что при передаче всех обязательных полей курьер создаётся."
     )
-    def test_create_courier_success(self):
+    def test_create_courier_success(self, new_courier_payload):
         with allure.step("Подготовить тело запроса с валидными login, password, firstName"):
-            payload = {
-                "login": generate_random_string(10),
-                "password": generate_random_string(10),
-                "firstName": generate_random_string(10),
-            }
+            payload = new_courier_payload
             allure.attach(str(payload), name="payload")
 
-        try:
-            with allure.step("Отправить POST /api/v1/courier"):
-                response = requests.post(CREATE_COURIER_URL, json=payload)
-                allure.attach(str(response.status_code), name="status_code")
-                allure.attach(response.text, name="response_body")
+        with allure.step("Отправить POST /api/v1/courier"):
+            response = requests.post(CREATE_COURIER_URL, json=payload)
+            allure.attach(str(response.status_code), name="status_code")
+            allure.attach(response.text, name="response_body")
 
-            with allure.step("Проверить, что код ответа = 201"):
-                assert (
-                    response.status_code == 201
-                ), f"Ожидался код 201, получен {response.status_code}"
+        with allure.step("Проверить, что код ответа = 201"):
+            assert (
+                response.status_code == 201
+            ), f"Ожидался код 201, получен {response.status_code}"
 
-            with allure.step('Проверить, что тело ответа содержит {"ok": true}'):
-                assert response.json().get("ok") is True, 'Ожидался ответ {"ok": true}'
-        finally:
-            # Teardown — удаляем созданного курьера, если он успел создаться
-            with allure.step("Teardown: удалить созданного курьера"):
-                courier_id = login_courier(payload["login"], payload["password"])
-                if courier_id is not None:
-                    delete_courier(courier_id)
+        with allure.step('Проверить, что тело ответа содержит {"ok": true}'):
+            assert response.json().get("ok") is True, 'Ожидался ответ {"ok": true}'
 
     @allure.story("Негативный сценарий: дубликат логина")
     @allure.severity(allure.severity_level.CRITICAL)
@@ -76,7 +69,7 @@ class TestCourierCreate:
             ), f"Ожидался код 409, получен {response.status_code}"
 
         with allure.step("Проверить текст сообщения об ошибке"):
-            assert response.json()["message"] == "Этот логин уже используется. Попробуйте другой."
+            assert response.json()["message"] == COURIER_LOGIN_ALREADY_USED
 
     @allure.story("Негативный сценарий: отсутствует обязательное поле")
     @allure.severity(allure.severity_level.NORMAL)
@@ -101,9 +94,7 @@ class TestCourierCreate:
             ), f"Ожидался код 400, получен {response.status_code}"
 
         with allure.step("Проверить сообщение об ошибке"):
-            assert "Недостаточно данных для создания учетной записи" in response.json().get(
-                "message", ""
-            )
+            assert COURIER_NOT_ENOUGH_DATA_CREATE in response.json().get("message", "")
 
     @allure.story("Негативный сценарий: отсутствует обязательное поле")
     @allure.severity(allure.severity_level.NORMAL)
@@ -128,9 +119,7 @@ class TestCourierCreate:
             ), f"Ожидался код 400, получен {response.status_code}"
 
         with allure.step("Проверить сообщение об ошибке"):
-            assert "Недостаточно данных для создания учетной записи" in response.json().get(
-                "message", ""
-            )
+            assert COURIER_NOT_ENOUGH_DATA_CREATE in response.json().get("message", "")
 
     @allure.story("Негативный сценарий: отсутствует обязательное поле (баг API)")
     @allure.severity(allure.severity_level.NORMAL)
@@ -144,36 +133,27 @@ class TestCourierCreate:
         reason="Известный баг API: документация требует firstName, но API принимает запрос без него и возвращает 201",
         strict=False,
     )
-    def test_create_courier_without_first_name(self):
+    def test_create_courier_without_first_name(self, new_courier_payload):
         with allure.step("Подготовить payload без поля firstName"):
+            # Берём уже сгенерированные login/password из фикстуры (она же удалит курьера).
             payload = {
-                "login": generate_random_string(10),
-                "password": generate_random_string(10),
+                "login": new_courier_payload["login"],
+                "password": new_courier_payload["password"],
             }
             allure.attach(str(payload), name="payload (без firstName)")
 
-        try:
-            with allure.step("Отправить POST /api/v1/courier"):
-                response = requests.post(CREATE_COURIER_URL, json=payload)
-                allure.attach(str(response.status_code), name="status_code")
-                allure.attach(response.text, name="response_body")
+        with allure.step("Отправить POST /api/v1/courier"):
+            response = requests.post(CREATE_COURIER_URL, json=payload)
+            allure.attach(str(response.status_code), name="status_code")
+            allure.attach(response.text, name="response_body")
 
-            with allure.step("Проверить, что код ответа = 400 (по документации)"):
-                assert (
-                    response.status_code == 400
-                ), f"Ожидался код 400 по документации, получен {response.status_code}"
+        with allure.step("Проверить, что код ответа = 400 (по документации)"):
+            assert (
+                response.status_code == 400
+            ), f"Ожидался код 400 по документации, получен {response.status_code}"
 
-            with allure.step("Проверить сообщение об ошибке"):
-                assert "Недостаточно данных для создания учетной записи" in response.json().get(
-                    "message", ""
-                )
-        finally:
-            # Страховка: если API создал курьера (как и происходит сейчас) — удалим его
-            with allure.step("Teardown: удалить курьера, если он был создан"):
-                courier_id = login_courier(payload["login"], payload["password"])
-                if courier_id is not None:
-                    delete_courier(courier_id)
-
+        with allure.step("Проверить сообщение об ошибке"):
+            assert COURIER_NOT_ENOUGH_DATA_CREATE in response.json().get("message", "")
 
     @allure.story("Негативный сценарий: уже существующий логин")
     @allure.severity(allure.severity_level.CRITICAL)

@@ -1,7 +1,7 @@
 # Sprint_7 — Тестирование API учебного сервиса «Яндекс Самокат»
 
 ## Описание
-Автотесты для API сервиса [Яндекс Самокат](https://qa-scooter.praktikum-services.ru/).  
+Автотесты для API сервиса [Яндекс Самокат](https://qa-scooter.praktikum-services.ru/).
 Документация API: [qa-scooter.praktikum-services.ru/docs/](https://qa-scooter.praktikum-services.ru/docs/)
 
 ## Содержание тестов
@@ -20,7 +20,7 @@
    - Авторизация под несуществующим пользователем — 404
 
 3. **Создание заказа** (`tests/test_order_create.py`)
-   - Параметризация по цвету: BLACK, GREY, оба, без указания
+   - Параметризация по цвету: `["BLACK"]`, `["GREY"]`, `["BLACK", "GREY"]`, `[]` (пустой массив)
    - Тело ответа содержит `track`
 
 4. **Список заказов** (`tests/test_orders_list.py`)
@@ -42,38 +42,29 @@
    - Без номера — ошибка
    - С несуществующим номером — ошибка
 
-## Allure-отчёт
-
-Все тесты размечены полным набором Allure-меток для построения наглядного отчёта:
-
-- `@allure.epic("Яндекс.Самокат API")` — единый эпик для всего проекта.
-- `@allure.feature(...)` — один feature на каждый тестовый класс (создание курьера, логин, удаление, создание/принятие/трек заказа и т. д.).
-- `@allure.story(...)` — сценарий в рамках фичи (позитивный/негативный, конкретная ветка).
-- `@allure.severity(...)` — уровень критичности (BLOCKER, CRITICAL, NORMAL, MINOR).
-- `@allure.title(...)` — читаемый заголовок теста (поддерживает параметры, например `{color}`).
-- `@allure.description(...)` — подробное описание проверки.
-- `with allure.step("..."):` — пошаговая структура тела теста.
-- `allure.attach(...)` — вложения: тело запроса (`payload`), `status_code`, `response_body`, идентификаторы (`courier_id`, `track`, `order_id`) и т. п.
-- `@allure.step(...)` на всех вспомогательных функциях в `helpers.py` и фикстурах `conftest.py` — каждый шаг setup/teardown виден в отчёте.
-
 ## Структура проекта
 ```
 Sprint_7/
-├── conftest.py              # Фикстуры (setup/teardown) с @allure.step
-├── helpers.py               # Вспомогательные функции с @allure.step и allure.attach
-├── urls.py                  # URL-адреса API
+├── api/                        # Логические методы работы с API (централизованные)
+│   ├── __init__.py
+│   ├── courier_api.py          # create/login/delete курьера, формирование payload
+│   └── order_api.py            # create/cancel/track заказа
 ├── data/
 │   ├── __init__.py
-│   └── order_data.py        # Тестовые данные для заказов
+│   ├── order_data.py           # Тестовые данные для заказов
+│   └── messages.py             # Константы сообщений об ошибках API
 ├── tests/
 │   ├── __init__.py
 │   ├── test_courier_create.py
 │   ├── test_courier_login.py
-│   ├── test_order_create.py
-│   ├── test_orders_list.py
 │   ├── test_courier_delete.py
+│   ├── test_order_create.py
 │   ├── test_order_accept.py
-│   └── test_order_track.py
+│   ├── test_order_track.py
+│   └── test_orders_list.py
+├── conftest.py                 # Фикстуры 
+├── helpers.py                  # Технические утилиты (generate_random_string)
+├── urls.py                     # URL-адреса API
 ├── requirements.txt
 ├── pytest.ini
 ├── .gitignore
@@ -107,4 +98,3 @@ Sprint_7/
    ```bash
    allure open allure-report
    ```
-

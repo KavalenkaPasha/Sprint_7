@@ -7,6 +7,10 @@ import allure
 import requests
 
 from urls import TRACK_ORDER_URL
+from data.messages import (
+    ORDER_NOT_ENOUGH_DATA_SEARCH,
+    ORDER_NOT_FOUND_BY_TRACK,
+)
 
 
 @allure.epic("Яндекс.Самокат API")
@@ -51,7 +55,7 @@ class TestOrderTrack:
             assert response.status_code == 400, f"Ожидался код 400, получен {response.status_code}"
 
         with allure.step("Проверить сообщение об ошибке"):
-            assert response.json()["message"] == "Недостаточно данных для поиска"
+            assert response.json()["message"] == ORDER_NOT_ENOUGH_DATA_SEARCH
 
     @allure.story("Негативный сценарий: несуществующий track")
     @allure.severity(allure.severity_level.NORMAL)
@@ -67,4 +71,4 @@ class TestOrderTrack:
             assert response.status_code == 404, f"Ожидался код 404, получен {response.status_code}"
 
         with allure.step("Проверить сообщение об ошибке"):
-            assert response.json()["message"] == "Заказ не найден"
+            assert response.json()["message"] == ORDER_NOT_FOUND_BY_TRACK

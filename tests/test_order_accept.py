@@ -7,7 +7,13 @@ import allure
 import requests
 
 from urls import ACCEPT_ORDER_URL
-from helpers import get_order_id_by_track
+from api.order_api import get_order_id_by_track
+from data.messages import (
+    ORDER_ACCEPT_NOT_FOUND,
+    ORDER_COURIER_ID_NOT_EXISTS,
+    ORDER_ID_NOT_EXISTS,
+    ORDER_NOT_ENOUGH_DATA,
+)
 
 
 @allure.epic("Яндекс.Самокат API")
@@ -30,7 +36,6 @@ class TestOrderAccept:
         with allure.step("Получить order_id по track"):
             # Чтобы принять заказ, нужен id заказа (не track).
             order_id = get_order_id_by_track(track)
-            assert order_id is not None, "Не удалось получить id заказа по track"
             allure.attach(str(order_id), name="order_id")
 
         with allure.step(f"Отправить PUT /orders/accept/{{order_id}}?courierId={{courier_id}}"):
@@ -68,7 +73,7 @@ class TestOrderAccept:
             assert response.status_code == 404
 
         with allure.step("Проверить сообщение об ошибке"):
-            assert response.json()["message"] == "Not Found."
+            assert response.json()["message"] == ORDER_ACCEPT_NOT_FOUND
 
     @allure.story("Негативный сценарий: неверный courierId")
     @allure.severity(allure.severity_level.NORMAL)
@@ -81,7 +86,6 @@ class TestOrderAccept:
 
         with allure.step("Получить order_id по track"):
             order_id = get_order_id_by_track(track)
-            assert order_id is not None, "Не удалось получить id заказа по track"
             allure.attach(str(order_id), name="order_id")
 
         with allure.step("Отправить PUT /orders/accept/{order_id}?courierId=999999999"):
@@ -96,7 +100,7 @@ class TestOrderAccept:
             assert response.status_code == 404, f"Ожидался код 404, получен {response.status_code}"
 
         with allure.step("Проверить сообщение об ошибке"):
-            assert response.json()["message"] == "Курьера с таким id не существует"
+            assert response.json()["message"] == ORDER_COURIER_ID_NOT_EXISTS
 
     @allure.story("Негативный сценарий: неверный orderId")
     @allure.severity(allure.severity_level.NORMAL)
@@ -119,8 +123,7 @@ class TestOrderAccept:
             assert response.status_code == 404, f"Ожидался код 404, получен {response.status_code}"
 
         with allure.step("Проверить сообщение об ошибке"):
-            assert response.json()["message"] == "Заказа с таким id не существует"
-
+            assert response.json()["message"] == ORDER_ID_NOT_EXISTS
 
     @allure.story("Негативный сценарий: нельзя принять заказ без courierId")
     @allure.severity(allure.severity_level.NORMAL)
@@ -131,7 +134,6 @@ class TestOrderAccept:
             track = create_order_and_return_track
             allure.attach(str(track), name="track")
             order_id = get_order_id_by_track(track)
-            assert order_id is not None, "Не удалось получить id заказа по track"
             allure.attach(str(order_id), name="order_id")
 
         with allure.step("Отправить запрос без courierId"):
@@ -144,4 +146,4 @@ class TestOrderAccept:
 
         with allure.step("Проверить сообщение об ошибке"):
             message = response.json().get("message", "").lower()
-            assert "недостаточно данных" in message
+            assert ORDER_NOT_ENOUGH_DATA in message

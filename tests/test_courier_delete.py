@@ -7,7 +7,7 @@ import allure
 import requests
 
 from urls import DELETE_COURIER_URL
-from helpers import register_new_courier_and_return_login_password, login_courier, delete_courier
+from data.messages import COURIER_NOT_FOUND, COURIER_ID_NOT_FOUND
 
 
 @allure.epic("Яндекс.Самокат API")
@@ -18,35 +18,21 @@ class TestCourierDelete:
     @allure.severity(allure.severity_level.CRITICAL)
     @allure.title("Успешное удаление курьера возвращает ok: true")
     @allure.description("DELETE /courier/{id} с валидным id возвращает 200 и ok: true.")
-    def test_delete_courier_success(self):
-        with allure.step("Создать курьера"):
-            courier_data = register_new_courier_and_return_login_password()
-            assert len(courier_data) == 3, "Не удалось создать тестового курьера"
-
-        with allure.step("Получить id курьера через логин"):
-            courier_id = login_courier(courier_data[0], courier_data[1])
-            assert courier_id is not None, "Не удалось получить id курьера"
+    def test_delete_courier_success(self, create_courier_and_return_id):
+        with allure.step("Получить courier_id из фикстуры"):
+            courier_id, _, _ = create_courier_and_return_id
             allure.attach(str(courier_id), name="courier_id")
 
-        deleted = False
-        try:
-            with allure.step(f"Отправить DELETE /api/v1/courier/{courier_id}"):
-                response = requests.delete(f"{DELETE_COURIER_URL}{courier_id}")
-                allure.attach(str(response.status_code), name="status_code")
-                allure.attach(response.text, name="response_body")
+        with allure.step(f"Отправить DELETE /api/v1/courier/{courier_id}"):
+            response = requests.delete(f"{DELETE_COURIER_URL}{courier_id}")
+            allure.attach(str(response.status_code), name="status_code")
+            allure.attach(response.text, name="response_body")
 
-            with allure.step("Проверить код ответа"):
-                assert response.status_code == 200, f"Ожидался код 200, получен {response.status_code}"
+        with allure.step("Проверить код ответа"):
+            assert response.status_code == 200, f"Ожидался код 200, получен {response.status_code}"
 
-            with allure.step("Проверить тело ответа"):
-                assert response.json().get("ok") is True, 'Ожидался ответ {"ok": true}'
-
-            deleted = True
-        finally:
-            if not deleted:
-                with allure.step("Teardown: удалить курьера, если тест упал раньше"):
-                    delete_courier(courier_id)
-
+        with allure.step("Проверить тело ответа"):
+            assert response.json().get("ok") is True, 'Ожидался ответ {"ok": true}'
 
     @allure.story("Негативный сценарий: удаление без id")
     @allure.severity(allure.severity_level.NORMAL)
@@ -62,7 +48,7 @@ class TestCourierDelete:
             assert response.status_code == 404
 
         with allure.step("Проверить сообщение об ошибке"):
-            assert response.json()["message"] == "Not Found."
+            assert response.json()["message"] == COURIER_NOT_FOUND
 
     @allure.story("Негативный сценарий: несуществующий id")
     @allure.severity(allure.severity_level.NORMAL)
@@ -78,4 +64,4 @@ class TestCourierDelete:
             assert response.status_code == 404
 
         with allure.step("Проверить сообщение об ошибке"):
-            assert response.json()["message"] == "Курьера с таким id нет."
+            assert response.json()["message"] == COURIER_ID_NOT_FOUND
