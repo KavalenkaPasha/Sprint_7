@@ -1,1 +1,0 @@
-{'firstName': 'Иван', 'lastName': 'Петров', 'address': 'Москва, ул. Ленина, 1', 'metroStation': 4, 'phone': '+79991234567', 'rentTime': 1, 'deliveryDate': '2026-04-19', 'comment': 'Автотест', 'color': ['BLACK', 'GREY']}

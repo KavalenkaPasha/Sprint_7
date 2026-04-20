@@ -3,9 +3,8 @@
 """
 
 import allure
-import requests
 
-from urls import GET_ORDERS_URL
+from api import get_orders_list
 
 
 @allure.epic("Яндекс.Самокат API")
@@ -20,12 +19,12 @@ class TestOrdersList:
     )
     def test_get_orders_list_returns_orders(self):
         with allure.step("Отправить GET /api/v1/orders"):
-            response = requests.get(GET_ORDERS_URL)
-            allure.attach(str(response.status_code), name="status_code")
-            allure.attach(response.text[:2000], name="response_body (обрезано до 2000 символов)")
+            response = get_orders_list()
 
         with allure.step("Проверить, что код ответа = 200"):
-            assert response.status_code == 200, f"Ожидался код 200, получен {response.status_code}"
+            assert response.status_code == 200, (
+                f"Ожидался код 200, получен {response.status_code}"
+            )
 
         with allure.step("Проверить, что в теле ответа есть ключ 'orders'"):
             body = response.json()
@@ -33,5 +32,3 @@ class TestOrdersList:
 
         with allure.step("Проверить, что 'orders' является списком"):
             assert isinstance(body["orders"], list), "Поле 'orders' должно быть списком"
-
-

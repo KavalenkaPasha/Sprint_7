@@ -4,9 +4,8 @@
 
 import allure
 import pytest
-import requests
 
-from urls import CREATE_ORDER_URL
+from api import create_order
 from data.order_data import make_order_payload
 
 
@@ -34,15 +33,14 @@ class TestOrderCreate:
     def test_create_order_various_colors(self, color, order_tracks_cleanup):
         with allure.step(f"Подготовить тело запроса с color={color}"):
             payload = make_order_payload(color)
-            allure.attach(str(payload), name="payload")
 
         with allure.step("Отправить POST /api/v1/orders"):
-            response = requests.post(CREATE_ORDER_URL, json=payload)
-            allure.attach(str(response.status_code), name="status_code")
-            allure.attach(response.text, name="response_body")
+            response = create_order(payload)
 
         with allure.step("Проверить, что код ответа = 201"):
-            assert response.status_code == 201, f"Ожидался код 201, получен {response.status_code}"
+            assert response.status_code == 201, (
+                f"Ожидался код 201, получен {response.status_code}"
+            )
 
         with allure.step("Проверить, что в теле ответа есть поле 'track'"):
             body = response.json()
@@ -51,6 +49,5 @@ class TestOrderCreate:
         with allure.step("Проверить, что 'track' является числом"):
             assert isinstance(body["track"], int), "track должен быть числом"
             track = body["track"]
-            allure.attach(str(track), name="track")
-            # Регистрируем track в cleanup-фикстуре — она отменит заказ в teardown
+            # Регистрируем track в cleanup-фикстуре — она отменит заказ в teardown.
             order_tracks_cleanup.append(track)

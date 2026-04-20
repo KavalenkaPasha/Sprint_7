@@ -1,31 +1,25 @@
 """
-Фикстуры для тестов API Яндекс Самокат.
-Содержит setup/teardown для создания и удаления тестовых данных.
-Логика работы с API централизована в пакете api/.
+Фикстуры для тестов API Яндекс.Самоката.
 """
 
 import allure
 import pytest
 
-from api.courier_api import (
+from api import (
     build_courier_payload,
     create_courier_and_get_id,
     delete_courier,
-    login_courier,
-)
-from api.order_api import (
     create_order_and_return_track as api_create_order_and_return_track,
     cancel_order,
+    safe_delete_courier_by_credentials,
 )
 
 
 @pytest.fixture
 def new_courier_payload():
     """
-    Фикстура: готовит payload нового курьера (login, password, firstName)
-    и после теста удаляет созданного курьера (если он был создан).
-    Используется в тестах, которые сами отправляют POST /courier
-    и проверяют статус/тело ответа.
+    Готовит payload нового курьера (login, password, firstName).
+    После теста удаляет курьера, если он был создан.
     """
     payload = build_courier_payload()
 
@@ -35,18 +29,16 @@ def new_courier_payload():
     yield payload
 
     with allure.step("Teardown: удалить курьера, если он был создан"):
-        courier_id = login_courier(payload["login"], payload["password"])
-        if courier_id is not None:
-            delete_courier(courier_id)
+        safe_delete_courier_by_credentials(payload["login"], payload["password"])
 
 
 @pytest.fixture
 def create_courier_and_return_login_password():
     """
-    Фикстура: создаёт курьера и возвращает (login, password, first_name).
+    Создаёт курьера и возвращает (login, password, first_name).
     После теста удаляет его.
     """
-    with allure.step("Setup: создать тестового курьера и вернуть (login, password, firstName)"):
+    with allure.step("Setup: создать тестового курьера"):
         courier_id, login, password, first_name = create_courier_and_get_id()
         allure.attach(str(courier_id), name="courier_id (setup)")
 
@@ -59,7 +51,7 @@ def create_courier_and_return_login_password():
 @pytest.fixture
 def create_courier_and_return_id():
     """
-    Фикстура: создаёт нового курьера и возвращает (courier_id, login, password).
+    Создаёт нового курьера и возвращает (courier_id, login, password).
     После теста удаляет курьера.
     """
     with allure.step("Setup: создать тестового курьера и получить его id"):
@@ -75,7 +67,7 @@ def create_courier_and_return_id():
 @pytest.fixture
 def create_order_and_return_track():
     """
-    Фикстура: создаёт тестовый заказ и возвращает его track.
+    Создаёт тестовый заказ и возвращает его track.
     После теста отменяет заказ.
     """
     with allure.step("Setup: создать тестовый заказ и вернуть track"):
@@ -92,8 +84,7 @@ def create_order_and_return_track():
 def order_tracks_cleanup():
     """
     Фикстура-аккумулятор: тест добавляет созданные tracks в список,
-    а фикстура в teardown отменяет их все.
-    Удобно для параметризованных тестов создания заказа.
+    а teardown отменяет их все.
     """
     tracks: list = []
 

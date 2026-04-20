@@ -6,11 +6,6 @@ def generate_future_date(days_ahead: int = 1) -> str:
 
 
 def make_order_payload(color: list | None = None) -> dict:
-    """
-    Формирует тело запроса на создание заказа.
-    color по умолчанию — пустой список (проверка без указания цвета
-    выполняется через передачу []).
-    """
     if color is None:
         color = []
     return {
